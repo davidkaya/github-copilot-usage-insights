@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createCanvas, CanvasError, joinSession } from "@github/copilot-sdk/extension";
+import manifest from "./extension.json" with { type: "json" };
 import { AgentMetadataStore, UsageInsightsStore } from "./stats.mjs";
 import { renderDashboardHtml } from "./renderer.mjs";
 
@@ -137,47 +138,19 @@ async function startServer(instanceId, defaults) {
     };
 }
 
+const [canvasManifest] = manifest.canvases;
+
+const actionHandlers = {
+    refresh: async (ctx) => buildDashboardData(ctx.input),
+    inspect_session: async (ctx) => buildDashboardData(ctx.input),
+};
+
 const usageInsightsCanvas = createCanvas({
-    id: "usage-insights",
-    displayName: "Usage Insights",
-    description: "Inspect live token and AI-credit usage for the current session, its agents, and recent history.",
-    inputSchema: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-            range: { type: "string", enum: RANGE_VALUES },
-            sessionId: { type: "string", minLength: 1 },
-        },
-    },
-    actions: [
-        {
-            name: "refresh",
-            description: "Return fresh metrics for the current or selected session and time range.",
-            inputSchema: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                    range: { type: "string", enum: RANGE_VALUES },
-                    sessionId: { type: "string", minLength: 1 },
-                },
-            },
-            handler: async (ctx) => buildDashboardData(ctx.input),
-        },
-        {
-            name: "inspect_session",
-            description: "Return the overall and per-agent metrics for one local session.",
-            inputSchema: {
-                type: "object",
-                additionalProperties: false,
-                required: ["sessionId"],
-                properties: {
-                    sessionId: { type: "string", minLength: 1 },
-                    range: { type: "string", enum: RANGE_VALUES },
-                },
-            },
-            handler: async (ctx) => buildDashboardData(ctx.input),
-        },
-    ],
+    ...canvasManifest,
+    actions: canvasManifest.actions.map((action) => ({
+        ...action,
+        handler: actionHandlers[action.name],
+    })),
     open: async (ctx) => {
         let entry = servers.get(ctx.instanceId);
         if (!entry) {
