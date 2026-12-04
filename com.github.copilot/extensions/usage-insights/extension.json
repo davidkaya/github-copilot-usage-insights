@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "usage-insights",
+      "displayName": "Usage Insights",
+      "description": "Inspect live token and AI-credit usage for the current session, its agents, and recent history.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "range": {
+            "type": "string",
+            "enum": ["24h", "7d", "30d", "all"]
+          },
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "actions": [
+        {
+          "name": "refresh",
+          "description": "Return fresh metrics for the current or selected session and time range.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "range": {
+                "type": "string",
+                "enum": ["24h", "7d", "30d", "all"]
+              },
+              "sessionId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "name": "inspect_session",
+          "description": "Return the overall and per-agent metrics for one local session.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sessionId"],
+            "properties": {
+              "sessionId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "range": {
+                "type": "string",
+                "enum": ["24h", "7d", "30d", "all"]
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
